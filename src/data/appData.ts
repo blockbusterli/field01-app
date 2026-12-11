@@ -56,6 +56,7 @@ export interface MealSlot {
   tag: string;
   isEatingOut?: boolean;
   isCheatDay?: boolean;
+  isAway?: boolean;
   recipeId?: string;
 }
 

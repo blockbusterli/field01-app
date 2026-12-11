@@ -169,15 +169,19 @@ export const FoodAndPlanView: React.FC<Props> = ({
   };
 
   const renderSlotCard = (slotKey: 'lunch' | 'dinner', label: string, slot: MealSlot) => (
-    <div className="py-4 space-y-2.5">
+    <div className={`py-4 space-y-2.5 transition ${slot.isAway ? 'opacity-65' : ''}`}>
       <div className="flex items-center justify-between font-mono text-[11px] lowercase">
         <span className="text-[#7cb3e0]">{label}</span>
-        <span className={slot.isCheatDay ? 'text-[#d1973b]' : 'text-[#7c8ca3]'}>
-          {slot.isCheatDay ? 'cheat day' : `${slot.kcal} kcal · ${slot.protein}g P`}
+        <span className={slot.isCheatDay ? 'text-[#d1973b]' : slot.isAway ? 'text-[#7c8ca3]' : 'text-[#7c8ca3]'}>
+          {slot.isAway
+            ? 'nicht zuhause'
+            : slot.isCheatDay
+            ? 'cheat day'
+            : `${slot.kcal} kcal · ${slot.protein}g P`}
         </span>
       </div>
-      <div className="text-base font-medium text-white">{slot.meal}</div>
-      <div className="flex gap-2 font-mono text-[11px] lowercase pt-0.5">
+      <div className={`text-base font-medium ${slot.isAway ? 'text-[#9eb0c7]' : 'text-white'}`}>{slot.meal}</div>
+      <div className="flex gap-1.5 font-mono text-[11px] lowercase pt-0.5">
         <button
           onClick={() => setEditTarget({ slot: slotKey, mode: 'recipe' })}
           className="flex-1 py-2 rounded-xl border border-white/15 text-white hover:border-[#d1973b] transition"
@@ -190,13 +194,38 @@ export const FoodAndPlanView: React.FC<Props> = ({
         >
           + auswärts
         </button>
-        {slot.recipeId && (
+        <button
+          onClick={() => {
+            if (slot.isAway) {
+              const fallback = getDefaultDayEntry(selectedDayObj.dow, selectedDayObj.dateKey)[slotKey];
+              updateSlot(slotKey, fallback);
+              showToast(`${label === 'mittag' ? 'Mittag' : 'Abend'} wieder aktiv`);
+            } else {
+              updateSlot(slotKey, {
+                meal: 'Nicht zuhause / Unterwegs',
+                kcal: 0,
+                protein: 0,
+                tag: 'abwesend',
+                isAway: true
+              });
+              showToast(`${label === 'mittag' ? 'Mittag' : 'Abend'} als „nicht da“ markiert`);
+            }
+          }}
+          className={`px-3 py-2 rounded-xl border transition ${
+            slot.isAway
+              ? 'border-[#7cb3e0]/60 text-[#7cb3e0] bg-[#7cb3e0]/10'
+              : 'border-white/10 text-[#7c8ca3] hover:text-white'
+          }`}
+        >
+          {slot.isAway ? 'wieder da' : 'nicht da'}
+        </button>
+        {slot.recipeId && !slot.isAway && (
           <button
             onClick={() => {
               const r = RECIPES.find((x) => x.id === slot.recipeId);
               if (r) setActiveRecipe(r);
             }}
-            className="px-3 py-2 rounded-xl border border-white/10 text-[#7cb3e0] hover:text-white transition"
+            className="px-2.5 py-2 rounded-xl border border-white/10 text-[#7cb3e0] hover:text-white transition"
           >
             rezept
           </button>
