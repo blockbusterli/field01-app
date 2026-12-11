@@ -283,47 +283,86 @@ export const RunTracker: React.FC<Props> = ({
   const bestPace = history.length ? Math.min(...history.map((h) => h.paceSecPerKm)) : 318;
   const maxDist = history.length ? Math.max(...history.map((h) => h.distKm)) : 5.5;
   const activeShoe = shoes.find((s) => s.id === activeShoeId) || shoes[0];
+  const isFocusMode = status !== 'idle';
 
   return (
     <div className="space-y-4">
-      {/* OpenStreetMap Live Card */}
+      {/* OpenStreetMap Live Card (Expands cleanly in Run Focus Mode!) */}
       <div className="te-oled rounded-2xl overflow-hidden">
-        <div className="relative h-52 w-full osm-navy-map">
+        <div className={`relative w-full osm-navy-map transition-all ${isFocusMode ? 'h-64' : 'h-48'}`}>
           <div ref={mapElRef} className="w-full h-full z-0" />
           <div className="absolute top-3 left-3 z-[400] px-2.5 py-1 rounded-md font-mono text-[11px] lowercase bg-[#070b12]/85 text-[#7cb3e0] border border-white/10">
             openstreetmap · {gpsBadge}
           </div>
         </div>
 
-        <div className="p-4 grid grid-cols-3 gap-2 text-center font-mono border-t border-white/10">
-          <div>
-            <div className="text-[11px] lowercase text-[#7c8ca3]">distanz</div>
-            <div className="text-lg text-white tabular-nums mt-0.5">{distKm.toFixed(2)} <span className="text-xs text-[#7c8ca3]">km</span></div>
+        {/* High-Contrast OB-4 Telemetry Display */}
+        {isFocusMode ? (
+          <div className="p-5 space-y-4 font-mono border-t border-white/10">
+            <div className="grid grid-cols-2 gap-4 text-center">
+              <div>
+                <div className="text-[11px] lowercase text-[#d1973b]">pace</div>
+                <div className="text-4xl font-light text-white tabular-nums mt-0.5">{formatPace(currentPaceSec)}</div>
+                <div className="text-[10px] text-[#7c8ca3]">min / km</div>
+              </div>
+              <div>
+                <div className="text-[11px] lowercase text-[#7cb3e0]">distanz</div>
+                <div className="text-4xl font-light text-white tabular-nums mt-0.5">{distKm.toFixed(2)}</div>
+                <div className="text-[10px] text-[#7c8ca3]">kilometer</div>
+              </div>
+            </div>
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-[#7c8ca3]">
+              <span>zeit <strong className="text-white text-base ml-1 tabular-nums">{formatDuration(durationSec)}</strong></span>
+              <span>tempo <strong className="text-white text-base ml-1 tabular-nums">{currentSpeed}</strong> km/h</span>
+            </div>
           </div>
-          <div>
-            <div className="text-[11px] lowercase text-[#d1973b]">pace</div>
-            <div className="text-lg text-white tabular-nums mt-0.5">{formatPace(currentPaceSec)} <span className="text-xs text-[#7c8ca3]">/km</span></div>
+        ) : (
+          <div className="p-4 grid grid-cols-3 gap-2 text-center font-mono border-t border-white/10">
+            <div>
+              <div className="text-[11px] lowercase text-[#7c8ca3]">distanz</div>
+              <div className="text-lg text-white tabular-nums mt-0.5">{distKm.toFixed(2)} <span className="text-xs text-[#7c8ca3]">km</span></div>
+            </div>
+            <div>
+              <div className="text-[11px] lowercase text-[#d1973b]">pace</div>
+              <div className="text-lg text-white tabular-nums mt-0.5">{formatPace(currentPaceSec)} <span className="text-xs text-[#7c8ca3]">/km</span></div>
+            </div>
+            <div>
+              <div className="text-[11px] lowercase text-[#7c8ca3]">tempo</div>
+              <div className="text-lg text-white tabular-nums mt-0.5">{currentSpeed} <span className="text-xs text-[#7c8ca3]">km/h</span></div>
+            </div>
           </div>
-          <div>
-            <div className="text-[11px] lowercase text-[#7c8ca3]">tempo</div>
-            <div className="text-lg text-white tabular-nums mt-0.5">{currentSpeed} <span className="text-xs text-[#7c8ca3]">km/h</span></div>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Run Controls: Simple "run starten" + Pause / Weiter + Speichern */}
-      <div className="te-panel rounded-2xl p-4 space-y-3 font-mono">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[11px] lowercase text-[#7c8ca3]">
-              {status === 'paused' ? 'pausiert' : 'laufzeit'}
+      {/* One-Thumb Run Controls */}
+      {isFocusMode ? (
+        <div className="grid grid-cols-2 gap-3 font-mono">
+          <button
+            onClick={togglePause}
+            className={`py-4 rounded-2xl text-sm lowercase transition ${
+              status === 'paused'
+                ? 'bg-[#d1973b] text-[#0b1320] font-semibold'
+                : 'border border-[#d1973b]/70 text-[#d1973b] bg-[#121e31]'
+            }`}
+          >
+            {status === 'paused' ? '▶ weiter' : '⏸ pause'}
+          </button>
+          <button
+            onClick={finishRun}
+            className="py-4 rounded-2xl text-sm lowercase border border-white/15 bg-[#121e31] text-white hover:border-[#7cb3e0] transition"
+          >
+            ■ beenden
+          </button>
+        </div>
+      ) : (
+        <div className="te-panel rounded-2xl p-4 space-y-3 font-mono">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] lowercase text-[#7c8ca3]">bereit zum laufen</div>
+              <div className="text-sm text-white mt-0.5">
+                {activeShoe ? `${activeShoe.brand} ${activeShoe.model}` : 'Laufschuh'}
+              </div>
             </div>
-            <div className={`text-2xl tabular-nums ${status === 'paused' ? 'text-[#d1973b]' : 'text-white'}`}>
-              {formatDuration(durationSec)}
-            </div>
-          </div>
-
-          {status === 'idle' ? (
             <div className="flex items-center gap-2">
               <button
                 onClick={() => startRun(true)}
@@ -338,35 +377,13 @@ export const RunTracker: React.FC<Props> = ({
                 run starten
               </button>
             </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={togglePause}
-                className={`px-4 py-2.5 rounded-xl text-xs lowercase transition ${
-                  status === 'paused'
-                    ? 'bg-[#d1973b] text-[#0b1320] font-semibold'
-                    : 'border border-[#d1973b]/60 text-[#d1973b]'
-                }`}
-              >
-                {status === 'paused' ? 'weiter' : 'pause'}
-              </button>
-              <button
-                onClick={finishRun}
-                className="px-4 py-2.5 rounded-xl text-xs lowercase border border-white/15 text-white hover:border-[#7cb3e0] transition"
-              >
-                beenden
-              </button>
-            </div>
-          )}
-        </div>
-        {activeShoe && (
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-[#7c8ca3]">
-            <span>schuh: <strong className="text-white">{activeShoe.brand} {activeShoe.model}</strong></span>
-            <span className="text-[#7cb3e0]">{activeShoe.kmLogged.toFixed(1)} / {activeShoe.maxKm} km</span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
+      {/* Hide Shoe Garage & History during Focus Mode so the runner has zero distractions */}
+      {!isFocusMode && (
+        <>
       {/* Running Shoe Database (Schuh-Garage) */}
       <div className="te-panel rounded-2xl p-4 space-y-3 font-mono">
         <div className="flex items-center justify-between text-xs lowercase">
@@ -435,6 +452,8 @@ export const RunTracker: React.FC<Props> = ({
           })}
         </div>
       </div>
+        </>
+      )}
 
       {/* Add Running Shoe Modal */}
       {shoeModal && (

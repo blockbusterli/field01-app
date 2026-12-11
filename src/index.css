@@ -6,6 +6,8 @@
   --te-navy: #121e31;
   --te-navy-elevated: #17263d;
   --te-oled: #070b12;
+  --te-keycap: #e6eaf0;
+  --te-keycap-pressed: #0e1726;
   --te-ochre: #d1973b;
   --te-ice: #7cb3e0;
   --te-border: rgba(255, 255, 255, 0.08);
@@ -16,8 +18,13 @@
 html, body {
   background-color: var(--te-navy-deep);
   color: var(--te-text);
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 .te-panel {
@@ -28,6 +35,43 @@ html, body {
 .te-oled {
   background-color: var(--te-oled);
   border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Tactile Teenage Engineering OP-1 Physical Keycap Tile */
+.te-keycap {
+  background: linear-gradient(180deg, #eef1f5 0%, #dfe5ec 100%);
+  color: #0e1726;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 3px 0 #070c14,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+}
+
+.te-keycap:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #070c14;
+}
+
+.te-keycap-done {
+  background: #0a111d;
+  color: #6b7d96;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* Smooth ring animation */
+.ring-smooth {
+  transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle pulsing highlight for active muscle group on bodyshape */
+@keyframes zoneGlow {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.72; }
+}
+.body-zone-active {
+  animation: zoneGlow 2.2s ease-in-out infinite;
 }
 
 /* Dark Midnight Navy filter for OpenStreetMap tiles (Teenage Engineering OB-4 look) */

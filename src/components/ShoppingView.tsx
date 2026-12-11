@@ -64,8 +64,8 @@ export const ShoppingView: React.FC<Props> = ({ items, onToggle, onAddItem, onCl
   };
 
   return (
-    <div className="space-y-4">
-      {/* Migros / Coop Switch */}
+    <div className="space-y-4 pb-24">
+      {/* Minimal Store Switch */}
       <div className="grid grid-cols-2 gap-2 font-mono text-xs lowercase">
         <button
           onClick={() => setStore('migros')}
@@ -85,38 +85,45 @@ export const ShoppingView: React.FC<Props> = ({ items, onToggle, onAddItem, onCl
         </button>
       </div>
 
-      {/* Bring!-Style Search across 85+ Swiss Groceries */}
-      <form onSubmit={handleQuickAddCustom} className="space-y-2.5">
-        <div className="flex gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="suchen: hackfleisch, rüebli, mais, käse, pasta..."
-            className="flex-1 px-3.5 py-2.5 rounded-xl te-oled text-xs text-white placeholder-[#5c6d85] focus:outline-none focus:border-[#d1973b] font-mono"
-          />
-          {query.trim() ? (
-            <button
-              type="submit"
-              className="px-3.5 py-2.5 rounded-xl bg-[#d1973b] text-[#0b1320] font-mono text-xs font-semibold shrink-0"
-            >
-              +
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowCatalog((v) => !v)}
-              className={`px-3 py-2.5 rounded-xl font-mono text-xs lowercase shrink-0 transition ${
-                showCatalog ? 'bg-[#d1973b] text-[#0b1320] font-semibold' : 'border border-white/15 text-[#7cb3e0]'
+      {/* Tactile OP-1 Off-White Physical Keycap Grid (3x contrast for icons!) */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {activeList.map((it) => (
+          <button
+            key={it.id}
+            onClick={() => onToggle(store, it.id)}
+            className={`rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-2 min-h-[108px] ${
+              it.done ? 'te-keycap-done opacity-55' : 'te-keycap'
+            }`}
+          >
+            <img
+              src={it.icon}
+              alt={it.name}
+              className={`w-12 h-12 object-contain transition ${it.done ? 'grayscale opacity-50' : ''}`}
+            />
+            <span
+              className={`text-[11px] font-medium leading-tight ${
+                it.done ? 'line-through text-[#6b7d96]' : 'text-[#0e1726]'
               }`}
             >
-              katalog
-            </button>
-          )}
-        </div>
+              {it.name}
+            </span>
+          </button>
+        ))}
+      </div>
 
-        {/* Live Search Suggestions */}
+      {doneCount > 0 && (
+        <button
+          onClick={() => onClearDone(store)}
+          className="w-full py-2.5 rounded-xl border border-white/10 text-[#7c8ca3] hover:text-white font-mono text-xs lowercase transition"
+        >
+          erledigte ({doneCount}) aufräumen
+        </button>
+      )}
+
+      {/* ONE-THUMB SEARCH BAR ANCHORED ABOVE BOTTOM TAB BAR */}
+      <div className="fixed bottom-[64px] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pb-2 pt-2 bg-gradient-to-t from-[#0b1320] via-[#0b1320]/95 to-transparent z-20 space-y-2">
         {(q || showCatalog) && (
-          <div className="space-y-2">
+          <div className="rounded-2xl te-oled p-3 space-y-2.5 shadow-2xl border border-white/10">
             {!q && (
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar font-mono text-[11px] lowercase">
                 {CATEGORIES.map((cat) => (
@@ -133,7 +140,7 @@ export const ShoppingView: React.FC<Props> = ({ items, onToggle, onAddItem, onCl
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto no-scrollbar pr-0.5">
+            <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto no-scrollbar">
               {suggestions.map((s) => (
                 <button
                   type="button"
@@ -142,20 +149,20 @@ export const ShoppingView: React.FC<Props> = ({ items, onToggle, onAddItem, onCl
                     onAddItem(store, s.name, s.icon, s.category);
                     setQuery('');
                   }}
-                  className="p-2.5 rounded-xl te-oled hover:border-[#d1973b] flex items-center gap-2.5 text-left transition"
+                  className="p-2 rounded-xl bg-[#121e31] border border-white/10 hover:border-[#d1973b] flex items-center gap-2 text-left transition"
                 >
-                  <img src={s.icon} alt={s.name} className="w-7 h-7 object-contain shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-white truncate">{s.name}</div>
-                    <div className="text-[10px] font-mono text-[#7c8ca3] truncate">{s.category}</div>
-                  </div>
+                  <span className="w-8 h-8 rounded-lg bg-[#e6eaf0] flex items-center justify-center shrink-0">
+                    <img src={s.icon} alt={s.name} className="w-6 h-6 object-contain" />
+                  </span>
+                  <span className="text-xs text-white truncate flex-1">{s.name}</span>
                   <span className="text-xs font-mono text-[#d1973b]">+</span>
                 </button>
               ))}
               {q && suggestions.length === 0 && (
                 <button
-                  type="submit"
-                  className="col-span-2 p-3 rounded-xl te-oled border border-[#d1973b]/50 text-xs font-mono text-[#d1973b] text-center"
+                  type="button"
+                  onClick={handleQuickAddCustom}
+                  className="col-span-2 p-3 rounded-xl bg-[#121e31] border border-[#d1973b]/50 text-xs font-mono text-[#d1973b] text-center"
                 >
                   + „{query.trim()}“ zu {store} hinzufügen
                 </button>
@@ -163,34 +170,34 @@ export const ShoppingView: React.FC<Props> = ({ items, onToggle, onAddItem, onCl
             </div>
           </div>
         )}
-      </form>
 
-      {/* Bring!-style Active Shopping Tile Grid */}
-      <div className="grid grid-cols-3 gap-2.5">
-        {activeList.map((it) => (
-          <button
-            key={it.id}
-            onClick={() => onToggle(store, it.id)}
-            className={`rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-2 transition min-h-[104px] ${
-              it.done ? 'te-oled opacity-40' : 'te-panel hover:border-[#d1973b]/60'
-            }`}
-          >
-            <img src={it.icon} alt={it.name} className="w-11 h-11 object-contain" />
-            <span className={`text-[11px] leading-tight text-white ${it.done ? 'line-through text-[#7c8ca3]' : ''}`}>
-              {it.name}
-            </span>
-          </button>
-        ))}
+        <form onSubmit={handleQuickAddCustom} className="flex gap-2">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="suchen: hackfleisch, rüebli, mais, käse..."
+            className="flex-1 px-3.5 py-3 rounded-xl te-oled text-xs text-white placeholder-[#5c6d85] focus:outline-none focus:border-[#d1973b] font-mono shadow-lg"
+          />
+          {query.trim() ? (
+            <button
+              type="submit"
+              className="px-4 py-3 rounded-xl bg-[#d1973b] text-[#0b1320] font-mono text-xs font-semibold shrink-0"
+            >
+              +
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowCatalog((v) => !v)}
+              className={`px-3.5 py-3 rounded-xl font-mono text-xs lowercase shrink-0 transition ${
+                showCatalog ? 'bg-[#d1973b] text-[#0b1320] font-semibold' : 'te-oled border border-white/15 text-[#7cb3e0]'
+              }`}
+            >
+              {showCatalog ? 'zu' : 'katalog'}
+            </button>
+          )}
+        </form>
       </div>
-
-      {doneCount > 0 && (
-        <button
-          onClick={() => onClearDone(store)}
-          className="w-full py-2.5 rounded-xl border border-white/10 text-[#7c8ca3] hover:text-white font-mono text-xs lowercase transition"
-        >
-          erledigte ({doneCount}) aufräumen
-        </button>
-      )}
     </div>
   );
 };

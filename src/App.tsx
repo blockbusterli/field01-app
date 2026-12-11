@@ -198,6 +198,58 @@ export default function App() {
     einkauf: 'einkauf'
   };
 
+  // Context-aware home intelligence (day & time)
+  const now = new Date();
+  const dow = now.getDay(); // 0=So, 3=Mi, 5=Fr, 6=Sa
+  const hour = now.getHours();
+  const isWeekend = dow === 0 || dow === 6;
+
+  const contextBanner = (() => {
+    if (isWeekend) {
+      return {
+        label: 'wochenende · cheat day',
+        title: 'Kein Kochzwang heute — geniess dein Wochenende',
+        sub: 'Fokus auf Schritte, lockeres Joggen & 80/20 Genuss',
+        cta: 'run öffnen →',
+        action: () => { setAktivSub('run'); setTab('aktiv'); }
+      };
+    }
+    if (dow === 3 && hour >= 15) {
+      return {
+        label: 'mittwoch · 18:30 gym',
+        title: 'Heute Abend: Oberarme & Core im Gym',
+        sub: 'Danach wartet dein 15-Min Homemade Döner (48g P)',
+        cta: 'übungen →',
+        action: () => { setAktivSub('gym'); setTab('aktiv'); }
+      };
+    }
+    if (dow === 5 && hour < 10) {
+      return {
+        label: 'freitag · 07:00 gym',
+        title: 'Pre-Workout: 3-Min Power-Shake aus dem Mixer',
+        sub: 'Leichte Energie fürs Morgentraining · 36g Protein',
+        cta: 'rezept →',
+        action: () => setTab('essen')
+      };
+    }
+    if (dow === 1 || dow === 4) {
+      return {
+        label: 'lauf-tag · nike vomero',
+        title: 'Bereit für deinen Run auf OpenStreetMap?',
+        sub: 'Ein Tipp auf „run starten“ genügt · Auto-GPS',
+        cta: 'run →',
+        action: () => { setAktivSub('run'); setTab('aktiv'); }
+      };
+    }
+    return {
+      label: 'heute im fokus',
+      title: 'Weniger Bauch · Stärkere Oberarme',
+      sub: '24 schnelle Menüs & Kurzhantel-Übungen bereit',
+      cta: 'kalender →',
+      action: () => setTab('essen')
+    };
+  })();
+
   return (
     <div className="min-h-screen bg-[#0b1320] text-[#edf1f7] flex justify-center">
       <div className="w-full max-w-[430px] min-h-screen flex flex-col bg-[#0b1320] sm:border-x sm:border-white/10">
@@ -227,38 +279,56 @@ export default function App() {
         <main className="flex-1 px-5 py-5 pb-28 space-y-5">
           {tab === 'heute' && (
             <>
+              {/* Context-Aware Smart Banner */}
+              <button
+                onClick={contextBanner.action}
+                className="w-full te-panel rounded-2xl p-4 text-left hover:border-[#d1973b]/50 transition flex items-center justify-between gap-3"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-[11px] font-mono lowercase text-[#d1973b]">{contextBanner.label}</div>
+                  <div className="text-sm font-medium text-white leading-snug">{contextBanner.title}</div>
+                  <div className="text-xs text-[#7c8ca3] truncate">{contextBanner.sub}</div>
+                </div>
+                <span className="font-mono text-xs text-[#7cb3e0] shrink-0">{contextBanner.cta}</span>
+              </button>
+
+              {/* Circular Calorie & Protein Ring (OLED Display) */}
               <section className="te-oled rounded-3xl p-6 flex flex-col items-center space-y-5">
                 <div className="relative w-48 h-48 flex items-center justify-center">
                   <svg viewBox="0 0 180 180" className="w-full h-full">
-                    <circle cx="90" cy="90" r={rOuter} fill="none" stroke="#162336" strokeWidth="8" />
+                    <circle cx="90" cy="90" r={rOuter} fill="none" stroke="#162336" strokeWidth="7" />
                     <circle
                       cx="90"
                       cy="90"
                       r={rOuter}
                       fill="none"
-                      stroke="#d1973b"
-                      strokeWidth="8"
+                      stroke={isWeekend ? '#7cb3e0' : '#d1973b'}
+                      strokeWidth="7"
                       strokeDasharray={`${(cOuter * kcalPct).toFixed(1)} ${cOuter.toFixed(1)}`}
                       strokeLinecap="round"
                       transform="rotate(-90 90 90)"
+                      className="ring-smooth"
                     />
-                    <circle cx="90" cy="90" r={rInner} fill="none" stroke="#131f30" strokeWidth="4.5" />
+                    <circle cx="90" cy="90" r={rInner} fill="none" stroke="#131f30" strokeWidth="4" />
                     <circle
                       cx="90"
                       cy="90"
                       r={rInner}
                       fill="none"
                       stroke="#7cb3e0"
-                      strokeWidth="4.5"
+                      strokeWidth="4"
                       strokeDasharray={`${(cInner * protPct).toFixed(1)} ${cInner.toFixed(1)}`}
                       strokeLinecap="round"
                       transform="rotate(-90 90 90)"
+                      className="ring-smooth"
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center font-mono text-center">
-                    <span className="text-[11px] lowercase text-[#7c8ca3]">übrig</span>
-                    <span className="text-3xl font-light text-white tabular-nums leading-tight">{kcalLeft}</span>
-                    <span className="text-[11px] lowercase text-[#d1973b]">kcal</span>
+                    <span className="text-[11px] lowercase text-[#7c8ca3]">{isWeekend ? 'cheat day' : 'übrig'}</span>
+                    <span className="text-3xl font-light text-white tabular-nums leading-tight">
+                      {isWeekend ? 'frei' : kcalLeft}
+                    </span>
+                    <span className="text-[11px] lowercase text-[#d1973b]">{isWeekend ? '80/20' : 'kcal'}</span>
                   </div>
                 </div>
 
@@ -282,39 +352,45 @@ export default function App() {
                 </div>
               </section>
 
-              <section className="grid grid-cols-2 gap-3 font-mono">
+              {/* Flat Swiss Hairline Status Strip */}
+              <section className="divide-y divide-white/10 border-y border-white/10 font-mono">
                 <button
                   onClick={() => {
                     setAktivSub('gym');
                     setTab('aktiv');
                   }}
-                  className="te-panel rounded-2xl p-4 text-left space-y-1 hover:border-[#d1973b]/50 transition"
+                  className="w-full py-3.5 flex items-center justify-between text-left hover:opacity-80 transition"
                 >
-                  <div className="text-xs lowercase text-[#7cb3e0]">nächstes gym</div>
-                  <div className="text-sm text-white">mi · 18:30</div>
-                  <div className="text-xs text-[#7c8ca3]">oberarme &amp; core</div>
+                  <div>
+                    <div className="text-[11px] lowercase text-[#7cb3e0]">nächstes gym</div>
+                    <div className="text-sm text-white mt-0.5">mi 18:30 · fr 07:00</div>
+                  </div>
+                  <span className="text-xs text-[#7c8ca3]">oberarme &amp; core →</span>
                 </button>
                 <button
                   onClick={() => setOutModal(true)}
-                  className="te-panel rounded-2xl p-4 text-left space-y-1 hover:border-[#d1973b]/50 transition"
+                  className="w-full py-3.5 flex items-center justify-between text-left hover:opacity-80 transition"
                 >
-                  <div className="text-xs lowercase text-[#d1973b]">genuss 80/20</div>
-                  <div className="text-sm text-white">döner in {data.donerDaysLeft}t</div>
-                  <div className="text-xs text-[#7c8ca3]">wein/bier {data.drinksUsed}/{data.drinksMax}</div>
+                  <div>
+                    <div className="text-[11px] lowercase text-[#d1973b]">genuss 80/20</div>
+                    <div className="text-sm text-white mt-0.5">döner in {data.donerDaysLeft} tagen</div>
+                  </div>
+                  <span className="text-xs text-[#7c8ca3]">wein/bier {data.drinksUsed}/{data.drinksMax} →</span>
+                </button>
+                <button
+                  onClick={() => setTab('essen')}
+                  className="w-full py-3.5 flex items-center justify-between text-left hover:opacity-80 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img src={RECIPES[0].icon} alt="" className="w-8 h-8 object-contain shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] lowercase text-[#7c8ca3]">24 menüs bereit</div>
+                      <div className="text-sm text-white truncate">{RECIPES[0].title}</div>
+                    </div>
+                  </div>
+                  <span className="text-xs text-[#d1973b] shrink-0">plan →</span>
                 </button>
               </section>
-
-              <button
-                onClick={() => setTab('essen')}
-                className="w-full te-panel rounded-2xl p-4 hover:border-[#d1973b]/50 transition flex items-center gap-3.5 text-left"
-              >
-                <img src={RECIPES[0].icon} alt={RECIPES[0].title} className="w-12 h-12 object-contain shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-mono lowercase text-[#7c8ca3]">24 menüs bereit (inkl. 5–10 min)</div>
-                  <div className="text-sm font-medium text-white truncate">{RECIPES[0].title}</div>
-                  <div className="text-xs font-mono text-[#d1973b] mt-0.5">kalender &amp; rezepte öffnen →</div>
-                </div>
-              </button>
             </>
           )}
 

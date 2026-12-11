@@ -1,12 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BodyZone, EXERCISES, WorkoutMode } from '../data/appData';
 
-const ZONES: { id: BodyZone; label: string; dotClass: string }[] = [
-  { id: 'arms', label: 'oberarme', dotClass: 'top-[33%] left-[25%]' },
-  { id: 'shoulders', label: 'schultern', dotClass: 'top-[24%] left-[68%]' },
-  { id: 'chest', label: 'brust', dotClass: 'top-[29%] left-[50%]' },
-  { id: 'core', label: 'bauch', dotClass: 'top-[42%] left-[50%]' },
-  { id: 'legs', label: 'beine', dotClass: 'top-[66%] left-[42%]' }
+const ZONES: {
+  id: BodyZone;
+  label: string;
+  overlays: string[]; // clean glowing ochre silhouette overlays directly on the bodyshape
+}[] = [
+  {
+    id: 'arms',
+    label: 'oberarme',
+    overlays: ['top-[29%] left-[21%] w-[14%] h-[16%] rounded-full', 'top-[29%] right-[21%] w-[14%] h-[16%] rounded-full']
+  },
+  {
+    id: 'shoulders',
+    label: 'schultern',
+    overlays: ['top-[21%] left-[24%] w-[16%] h-[9%] rounded-full', 'top-[21%] right-[24%] w-[16%] h-[9%] rounded-full']
+  },
+  {
+    id: 'chest',
+    label: 'brust',
+    overlays: ['top-[25%] left-[36%] w-[28%] h-[11%] rounded-xl']
+  },
+  {
+    id: 'core',
+    label: 'bauch',
+    overlays: ['top-[36%] left-[37%] w-[26%] h-[14%] rounded-xl']
+  },
+  {
+    id: 'legs',
+    label: 'beine',
+    overlays: ['top-[53%] left-[34%] w-[15%] h-[24%] rounded-full', 'top-[53%] right-[34%] w-[15%] h-[24%] rounded-full']
+  }
 ];
 
 export const BodyWorkoutView: React.FC = () => {
@@ -54,35 +78,38 @@ export const BodyWorkoutView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Graphic OP-1 Bodyshape Selector */}
+    <div className="space-y-5">
+      {/* Graphic OP-1 Bodyshape with Clean Glowing Muscle Highlight Zones (No Pin Dots!) */}
       <div className="te-oled rounded-2xl p-4">
         <div className="flex items-center justify-between text-[11px] font-mono lowercase mb-3">
-          <span className="text-[#7cb3e0]">bodyshape // zone wählen</span>
-          <span className="text-[#d1973b]">{mode === 'home' ? 'zuhause · 2 kurzhanteln' : 'gym · mi 18:30 / fr 07:00'}</span>
+          <span className="text-[#7cb3e0]">bodyshape // muskelgruppe</span>
+          <span className="text-[#d1973b]">{mode === 'home' ? '2 kurzhanteln' : 'gym'}</span>
         </div>
 
         <div className="grid grid-cols-12 gap-3 items-center">
           <div className="col-span-6 relative flex justify-center items-center py-1">
-            <img
-              src="./assets/bodyshape.png"
-              alt="OP-1 Bodyshape"
-              className="w-36 h-48 object-contain select-none pointer-events-none"
-            />
-            {ZONES.map((z) => (
-              <button
-                key={z.id}
-                onClick={() => setZone(z.id)}
-                title={z.label}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center transition ${z.dotClass} ${
-                  zone === z.id
-                    ? 'bg-[#d1973b] ring-4 ring-[#d1973b]/30 scale-110'
-                    : 'bg-[#0b1320]/80 border border-[#7cb3e0]/70 hover:scale-110'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${zone === z.id ? 'bg-[#0b1320]' : 'bg-[#7cb3e0]'}`} />
-              </button>
-            ))}
+            <div className="relative w-36 h-48">
+              <img
+                src="./assets/bodyshape.png"
+                alt="OP-1 Bodyshape"
+                className="w-full h-full object-contain select-none pointer-events-none"
+              />
+              {/* Clean translucent Ochre Muscle Zone Highlights directly on the body */}
+              {ZONES.map((z) =>
+                z.overlays.map((cls, idx) => (
+                  <button
+                    key={`${z.id}-${idx}`}
+                    onClick={() => setZone(z.id)}
+                    aria-label={z.label}
+                    className={`absolute transition ${cls} ${
+                      zone === z.id
+                        ? 'bg-[#d1973b] blur-[3px] body-zone-active'
+                        : 'bg-transparent hover:bg-[#7cb3e0]/20'
+                    }`}
+                  />
+                ))
+              )}
+            </div>
           </div>
 
           <div className="col-span-6 space-y-1.5 font-mono text-xs lowercase">
@@ -128,7 +155,7 @@ export const BodyWorkoutView: React.FC = () => {
 
       {/* Directly Embedded In-App Fitness Video Player + Rest Timer */}
       {active && (
-        <div className="te-panel rounded-2xl overflow-hidden">
+        <div className="te-oled rounded-2xl overflow-hidden">
           <div className="aspect-video w-full bg-[#070b12]">
             <iframe
               key={active.youtubeId}
@@ -149,13 +176,13 @@ export const BodyWorkoutView: React.FC = () => {
             </div>
             <p className="text-xs text-[#9eb0c7] leading-relaxed">{active.cue}</p>
 
-            <div className="flex items-center justify-between pt-2.5 border-t border-white/10 font-mono text-xs">
+            <div className="flex items-center justify-between pt-3 border-t border-white/10 font-mono text-xs">
               <span className="text-[#7c8ca3]">
-                pausen-timer <strong className="text-white text-sm ml-1 tabular-nums">{restSec}s</strong>
+                pause <strong className="text-white text-sm ml-1 tabular-nums">{restSec}s</strong>
               </span>
               <button
                 onClick={toggleTimer}
-                className={`px-3.5 py-1.5 rounded-lg lowercase transition ${
+                className={`px-4 py-2 rounded-xl lowercase transition ${
                   timerOn
                     ? 'border border-white/15 text-white'
                     : 'bg-[#d1973b] text-[#0b1320] font-semibold'
@@ -168,21 +195,21 @@ export const BodyWorkoutView: React.FC = () => {
         </div>
       )}
 
-      {/* Exercise List */}
-      <div className="space-y-2">
+      {/* Flat Hairline Exercise Selector */}
+      <div className="divide-y divide-white/10 border-y border-white/10">
         {filtered.map((ex) => (
           <button
             key={ex.id}
             onClick={() => setSelectedId(ex.id)}
-            className={`w-full te-panel rounded-xl px-4 py-3 flex items-center justify-between text-left transition ${
-              ex.id === active?.id ? 'border-[#d1973b]/60' : 'hover:border-white/20'
-            }`}
+            className="w-full py-3 flex items-center justify-between text-left transition"
           >
             <div>
-              <div className="text-sm text-white">{ex.name}</div>
+              <div className={`text-sm ${ex.id === active?.id ? 'text-[#d1973b] font-medium' : 'text-white'}`}>
+                {ex.name}
+              </div>
               <div className="text-[11px] font-mono text-[#7c8ca3]">{ex.equip} · {ex.sets}</div>
             </div>
-            <span className="text-xs font-mono text-[#d1973b]">▶ video</span>
+            <span className="text-xs font-mono text-[#7cb3e0]">{ex.id === active?.id ? '● aktiv' : '▶'}</span>
           </button>
         ))}
       </div>

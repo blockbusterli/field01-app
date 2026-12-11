@@ -169,24 +169,24 @@ export const FoodAndPlanView: React.FC<Props> = ({
   };
 
   const renderSlotCard = (slotKey: 'lunch' | 'dinner', label: string, slot: MealSlot) => (
-    <div className="te-oled rounded-xl p-3.5 space-y-2.5">
+    <div className="py-4 space-y-2.5">
       <div className="flex items-center justify-between font-mono text-[11px] lowercase">
         <span className="text-[#7cb3e0]">{label}</span>
         <span className={slot.isCheatDay ? 'text-[#d1973b]' : 'text-[#7c8ca3]'}>
           {slot.isCheatDay ? 'cheat day' : `${slot.kcal} kcal · ${slot.protein}g P`}
         </span>
       </div>
-      <div className="text-sm font-medium text-white">{slot.meal}</div>
-      <div className="flex gap-2 font-mono text-[11px] lowercase">
+      <div className="text-base font-medium text-white">{slot.meal}</div>
+      <div className="flex gap-2 font-mono text-[11px] lowercase pt-0.5">
         <button
           onClick={() => setEditTarget({ slot: slotKey, mode: 'recipe' })}
-          className="flex-1 py-1.5 rounded-lg border border-white/15 text-white hover:border-[#d1973b] transition"
+          className="flex-1 py-2 rounded-xl border border-white/15 text-white hover:border-[#d1973b] transition"
         >
           menü ↻
         </button>
         <button
           onClick={() => setEditTarget({ slot: slotKey, mode: 'out' })}
-          className="flex-1 py-1.5 rounded-lg bg-[#d1973b]/15 border border-[#d1973b]/50 text-[#d1973b] hover:bg-[#d1973b]/25 transition"
+          className="flex-1 py-2 rounded-xl bg-[#d1973b]/15 border border-[#d1973b]/50 text-[#d1973b] hover:bg-[#d1973b]/25 transition"
         >
           + auswärts
         </button>
@@ -196,7 +196,7 @@ export const FoodAndPlanView: React.FC<Props> = ({
               const r = RECIPES.find((x) => x.id === slot.recipeId);
               if (r) setActiveRecipe(r);
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-white/10 text-[#7cb3e0] hover:text-white transition"
+            className="px-3 py-2 rounded-xl border border-white/10 text-[#7cb3e0] hover:text-white transition"
           >
             rezept
           </button>
@@ -295,9 +295,9 @@ export const FoodAndPlanView: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Selected Date Card: Mittag & Abend */}
-          <div className="te-panel rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between font-mono text-xs lowercase">
+          {/* Selected Date: Flat Swiss Hairline Sections (No Box-in-Box!) */}
+          <div className="divide-y divide-white/10 border-y border-white/10">
+            <div className="py-3 flex items-center justify-between font-mono text-xs lowercase">
               <span className="text-white">
                 {selectedDayObj.dayLabel}, {selectedDayObj.dayNum}. {selectedDayObj.monthLabel}
                 {selectedDayObj.dateKey === todayKey ? ' (heute)' : ''}
