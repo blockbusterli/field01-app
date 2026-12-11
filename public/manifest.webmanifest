@@ -1,0 +1,18 @@
+{
+  "name": "field.01 — Nutrition, Run & Body",
+  "short_name": "field.01",
+  "description": "Dein schlichter Begleiter für gesunde Ernährung ohne Verzicht, Muskelaufbau, OpenStreetMap Runs & Migros/Coop Einkauf.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1320",
+  "theme_color": "#0b1320",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

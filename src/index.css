@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --te-navy-deep: #0b1320;
+  --te-navy: #121e31;
+  --te-navy-elevated: #17263d;
+  --te-oled: #070b12;
+  --te-ochre: #d1973b;
+  --te-ice: #7cb3e0;
+  --te-border: rgba(255, 255, 255, 0.08);
+  --te-text: #edf1f7;
+  --te-muted: #7c8ca3;
+}
+
+html, body {
+  background-color: var(--te-navy-deep);
+  color: var(--te-text);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.te-panel {
+  background-color: var(--te-navy);
+  border: 1px solid var(--te-border);
+}
+
+.te-oled {
+  background-color: var(--te-oled);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Dark Midnight Navy filter for OpenStreetMap tiles (Teenage Engineering OB-4 look) */
+.osm-navy-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(195deg) brightness(82%) contrast(105%) saturate(65%);
+}
+.osm-navy-map .leaflet-control-attribution {
+  background: rgba(7, 11, 18, 0.72) !important;
+  color: #6b7d96 !important;
+  font-size: 9px !important;
+  border-top-left-radius: 6px;
+}
+.osm-navy-map .leaflet-control-attribution a {
+  color: #7cb3e0 !important;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@supports (padding: max(0px)) {
+  .safe-top {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
