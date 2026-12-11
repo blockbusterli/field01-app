@@ -2,9 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { RunRecord } from '../data/appData';
 
+export interface RunningShoe {
+  id: string;
+  brand: string;
+  model: string;
+  kmLogged: number;
+  maxKm: number;
+}
+
 interface Props {
   history: RunRecord[];
-  onSaveRun: (run: RunRecord, addedSteps: number) => void;
+  shoes: RunningShoe[];
+  activeShoeId: string;
+  onSelectShoe: (id: string) => void;
+  onAddShoe: (brand: string, model: string, maxKm: number, startKm: number) => void;
+  onSaveRun: (run: RunRecord, addedSteps: number, shoeId: string) => void;
 }
 
 function haversineKm(a: [number, number], b: [number, number]): number {
@@ -32,25 +44,52 @@ function formatPace(secPerKm: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
+const SHOE_PRESETS = [
+  ['Nike', 'Vomero 18'],
+  ['Nike', 'Pegasus 41'],
+  ['On', 'Cloudmonster 2'],
+  ['Asics', 'Novablast 5'],
+  ['Hoka', 'Clifton 9']
+];
+
+export const RunTracker: React.FC<Props> = ({
+  history,
+  shoes,
+  activeShoeId,
+  onSelectShoe,
+  onAddShoe,
+  onSaveRun
+}) => {
   const mapElRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const polylineRef = useRef<L.Polyline | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
+  const pausedRef = useRef<boolean>(false);
 
-  const [tracking, setTracking] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'running' | 'paused'>('idle');
   const [simMode, setSimMode] = useState(false);
-  const [gpsStatus, setGpsStatus] = useState('bereit');
+  const [gpsBadge, setGpsBadge] = useState('bereit');
   const [coords, setCoords] = useState<[number, number][]>([]);
   const [distKm, setDistKm] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
 
-  // Initialize real OpenStreetMap Leaflet map
+  // Shoe modal state
+  const [shoeModal, setShoeModal] = useState(false);
+  const [newBrand, setNewBrand] = useState('');
+  const [newModel, setNewModel] = useState('');
+  const [newStartKm, setNewStartKm] = useState('0');
+  const [newMaxKm, setNewMaxKm] = useState('600');
+
+  useEffect(() => {
+    pausedRef.current = status === 'paused';
+  }, [status]);
+
+  // Initialize Leaflet OpenStreetMap
   useEffect(() => {
     if (!mapElRef.current || mapRef.current) return;
-    const startCenter: [number, number] = [47.0502, 8.3093]; // Luzern / CH default
+    const startCenter: [number, number] = [47.0502, 8.3093];
     const map = L.map(mapElRef.current, {
       center: startCenter,
       zoom: 15,
@@ -79,7 +118,6 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
 
     mapRef.current = map;
 
-    // Try centering on user's current position once
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -87,9 +125,7 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
           map.setView(c, 16);
           markerRef.current?.setLatLng(c);
         },
-        () => {
-          // Stay on default CH coordinates silently
-        },
+        () => {},
         { enableHighAccuracy: true, timeout: 4000 }
       );
     }
@@ -100,7 +136,6 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
     };
   }, []);
 
-  // Update polyline & marker whenever coords change
   useEffect(() => {
     if (!coords.length || !mapRef.current) return;
     polylineRef.current?.setLatLngs(coords);
@@ -128,10 +163,11 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
     setCoords([]);
     setDistKm(0);
     setDurationSec(0);
-    setTracking(true);
+    setStatus('running');
+    pausedRef.current = false;
 
     if (useSimulation) {
-      setGpsStatus('demo aktiv');
+      setGpsBadge('demo läuft');
       const simRoute: [number, number][] = [
         [47.0502, 8.3093],
         [47.0510, 8.3106],
@@ -145,6 +181,7 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
       let idx = 0;
       setCoords([simRoute[0]]);
       timerRef.current = window.setInterval(() => {
+        if (pausedRef.current) return;
         setDurationSec((s) => s + 1);
         setDistKm((d) => d + 0.0031);
         idx++;
@@ -156,14 +193,17 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
       return;
     }
 
-    setGpsStatus('gps aktiv');
+    // Automatic GPS start when user taps "run starten"
+    setGpsBadge('läuft · auto-gps');
     timerRef.current = window.setInterval(() => {
+      if (pausedRef.current) return;
       setDurationSec((s) => s + 1);
     }, 1000);
 
     if ('geolocation' in navigator) {
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
+          if (pausedRef.current) return;
           const next: [number, number] = [pos.coords.latitude, pos.coords.longitude];
           setCoords((prev) => {
             if (prev.length > 0) {
@@ -178,19 +218,29 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
           });
         },
         () => {
-          setGpsStatus('gps blockiert — nutze demo');
+          setGpsBadge('gps wartet / freigeben');
         },
         { enableHighAccuracy: true, maximumAge: 1000 }
       );
     } else {
-      setGpsStatus('kein gps im browser');
+      setGpsBadge('kein gps verfügbar');
+    }
+  };
+
+  const togglePause = () => {
+    if (status === 'running') {
+      setStatus('paused');
+      setGpsBadge('pausiert');
+    } else if (status === 'paused') {
+      setStatus('running');
+      setGpsBadge(simMode ? 'demo läuft' : 'läuft · auto-gps');
     }
   };
 
   const finishRun = () => {
     stopAllTimers();
-    setTracking(false);
-    setGpsStatus('gespeichert');
+    setStatus('idle');
+    setGpsBadge('gespeichert');
     if (distKm >= 0.05 && durationSec >= 5) {
       const pace = durationSec / distKm;
       const speed = distKm / (durationSec / 3600);
@@ -206,29 +256,45 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
           speedKmh: Number(speed.toFixed(1)),
           coords
         },
-        Math.round(distKm * 1250)
+        Math.round(distKm * 1250),
+        activeShoeId
       );
     }
   };
 
+  const handleAddShoeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBrand.trim() || !newModel.trim()) return;
+    onAddShoe(
+      newBrand.trim(),
+      newModel.trim(),
+      parseInt(newMaxKm, 10) || 600,
+      parseFloat(newStartKm) || 0
+    );
+    setNewBrand('');
+    setNewModel('');
+    setNewStartKm('0');
+    setNewMaxKm('600');
+    setShoeModal(false);
+  };
+
   const currentPaceSec = distKm > 0.02 ? durationSec / distKm : 0;
   const currentSpeed = durationSec > 0 && distKm > 0.01 ? (distKm / (durationSec / 3600)).toFixed(1) : '0.0';
-
   const bestPace = history.length ? Math.min(...history.map((h) => h.paceSecPerKm)) : 318;
   const maxDist = history.length ? Math.max(...history.map((h) => h.distKm)) : 5.5;
+  const activeShoe = shoes.find((s) => s.id === activeShoeId) || shoes[0];
 
   return (
     <div className="space-y-4">
-      {/* Live OpenStreetMap Card */}
+      {/* OpenStreetMap Live Card */}
       <div className="te-oled rounded-2xl overflow-hidden">
         <div className="relative h-52 w-full osm-navy-map">
           <div ref={mapElRef} className="w-full h-full z-0" />
           <div className="absolute top-3 left-3 z-[400] px-2.5 py-1 rounded-md font-mono text-[11px] lowercase bg-[#070b12]/85 text-[#7cb3e0] border border-white/10">
-            openstreetmap · {gpsStatus}
+            openstreetmap · {gpsBadge}
           </div>
         </div>
 
-        {/* Live Telemetry */}
         <div className="p-4 grid grid-cols-3 gap-2 text-center font-mono border-t border-white/10">
           <div>
             <div className="text-[11px] lowercase text-[#7c8ca3]">distanz</div>
@@ -245,35 +311,103 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
         </div>
       </div>
 
-      {/* Controls */}
-      <div className="te-panel rounded-2xl p-4 flex items-center justify-between gap-3 font-mono">
-        <div>
-          <div className="text-[11px] lowercase text-[#7c8ca3]">laufzeit</div>
-          <div className="text-xl text-white tabular-nums">{formatDuration(durationSec)}</div>
-        </div>
-        {!tracking ? (
-          <div className="flex gap-2">
-            <button
-              onClick={() => startRun(true)}
-              className="px-3 py-2.5 rounded-xl text-xs lowercase border border-white/10 text-[#7c8ca3] hover:text-white transition"
-            >
-              demo
-            </button>
-            <button
-              onClick={() => startRun(false)}
-              className="px-4 py-2.5 rounded-xl text-xs lowercase bg-[#d1973b] text-[#0b1320] font-semibold transition"
-            >
-              gps starten
-            </button>
+      {/* Run Controls: Simple "run starten" + Pause / Weiter + Speichern */}
+      <div className="te-panel rounded-2xl p-4 space-y-3 font-mono">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[11px] lowercase text-[#7c8ca3]">
+              {status === 'paused' ? 'pausiert' : 'laufzeit'}
+            </div>
+            <div className={`text-2xl tabular-nums ${status === 'paused' ? 'text-[#d1973b]' : 'text-white'}`}>
+              {formatDuration(durationSec)}
+            </div>
           </div>
-        ) : (
-          <button
-            onClick={finishRun}
-            className="px-4 py-2.5 rounded-xl text-xs lowercase bg-[#d1973b] text-[#0b1320] font-semibold transition"
-          >
-            {simMode ? 'demo beenden & speichern' : 'run speichern'}
-          </button>
+
+          {status === 'idle' ? (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => startRun(true)}
+                className="px-3 py-2.5 rounded-xl text-xs lowercase border border-white/10 text-[#7c8ca3] hover:text-white transition"
+              >
+                demo
+              </button>
+              <button
+                onClick={() => startRun(false)}
+                className="px-5 py-2.5 rounded-xl text-xs lowercase bg-[#d1973b] text-[#0b1320] font-semibold transition"
+              >
+                run starten
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={togglePause}
+                className={`px-4 py-2.5 rounded-xl text-xs lowercase transition ${
+                  status === 'paused'
+                    ? 'bg-[#d1973b] text-[#0b1320] font-semibold'
+                    : 'border border-[#d1973b]/60 text-[#d1973b]'
+                }`}
+              >
+                {status === 'paused' ? 'weiter' : 'pause'}
+              </button>
+              <button
+                onClick={finishRun}
+                className="px-4 py-2.5 rounded-xl text-xs lowercase border border-white/15 text-white hover:border-[#7cb3e0] transition"
+              >
+                beenden
+              </button>
+            </div>
+          )}
+        </div>
+        {activeShoe && (
+          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-[#7c8ca3]">
+            <span>schuh: <strong className="text-white">{activeShoe.brand} {activeShoe.model}</strong></span>
+            <span className="text-[#7cb3e0]">{activeShoe.kmLogged.toFixed(1)} / {activeShoe.maxKm} km</span>
+          </div>
         )}
+      </div>
+
+      {/* Running Shoe Database (Schuh-Garage) */}
+      <div className="te-panel rounded-2xl p-4 space-y-3 font-mono">
+        <div className="flex items-center justify-between text-xs lowercase">
+          <span className="text-[#d1973b]">running-schuhe</span>
+          <button
+            onClick={() => setShoeModal(true)}
+            className="px-2.5 py-1 rounded-lg border border-white/15 text-white hover:border-[#d1973b] transition"
+          >
+            + schuh
+          </button>
+        </div>
+        <div className="space-y-2">
+          {shoes.map((shoe) => {
+            const pct = Math.min(100, Math.round((shoe.kmLogged / shoe.maxKm) * 100));
+            const isSelected = shoe.id === activeShoeId;
+            return (
+              <button
+                key={shoe.id}
+                onClick={() => onSelectShoe(shoe.id)}
+                className={`w-full p-3 rounded-xl text-left space-y-1.5 transition ${
+                  isSelected ? 'te-oled border-[#d1973b]/60' : 'bg-[#0e1726]/60 border border-white/5 hover:border-white/15'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-white font-medium">
+                    {isSelected ? '● ' : ''}{shoe.brand} {shoe.model}
+                  </span>
+                  <span className="text-[#7c8ca3] tabular-nums">
+                    {shoe.kmLogged.toFixed(1)} / {shoe.maxKm} km
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full overflow-hidden bg-[#162336]">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${pct}%`, background: pct > 85 ? '#d1973b' : '#7cb3e0' }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Run History & Progress */}
@@ -301,6 +435,70 @@ export const RunTracker: React.FC<Props> = ({ history, onSaveRun }) => {
           })}
         </div>
       </div>
+
+      {/* Add Running Shoe Modal */}
+      {shoeModal && (
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-4">
+          <form onSubmit={handleAddShoeSubmit} className="w-full max-w-sm rounded-3xl te-panel p-5 font-mono space-y-3.5">
+            <div className="flex items-center justify-between text-xs lowercase">
+              <span className="text-[#d1973b]">neuen laufschuh eintragen</span>
+              <button type="button" onClick={() => setShoeModal(false)} className="text-[#7c8ca3] hover:text-white">schliessen</button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {SHOE_PRESETS.map(([b, m]) => (
+                <button
+                  type="button"
+                  key={b + m}
+                  onClick={() => { setNewBrand(b); setNewModel(m); }}
+                  className="px-2.5 py-1 rounded-lg te-oled hover:border-[#d1973b] text-white transition"
+                >
+                  {b} {m}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={newBrand}
+                onChange={(e) => setNewBrand(e.target.value)}
+                placeholder="marke (z.b. Nike)"
+                className="px-3 py-2 rounded-xl te-oled text-xs text-white placeholder-[#5c6d85] focus:outline-none"
+              />
+              <input
+                value={newModel}
+                onChange={(e) => setNewModel(e.target.value)}
+                placeholder="modell (z.b. Vomero)"
+                className="px-3 py-2 rounded-xl te-oled text-xs text-white placeholder-[#5c6d85] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                value={newStartKm}
+                onChange={(e) => setNewStartKm(e.target.value)}
+                placeholder="bisherige km"
+                className="px-3 py-2 rounded-xl te-oled text-xs text-white focus:outline-none"
+              />
+              <input
+                type="number"
+                value={newMaxKm}
+                onChange={(e) => setNewMaxKm(e.target.value)}
+                placeholder="ziel-max (600 km)"
+                className="px-3 py-2 rounded-xl te-oled text-xs text-white focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#d1973b] text-[#0b1320] text-xs font-semibold lowercase"
+            >
+              schuh speichern
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

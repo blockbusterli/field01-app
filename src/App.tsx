@@ -10,7 +10,7 @@ import {
   ShopItem,
   StoreId
 } from './data/appData';
-import { RunTracker } from './components/RunTracker';
+import { RunTracker, RunningShoe } from './components/RunTracker';
 import { BodyWorkoutView } from './components/BodyWorkoutView';
 import { FoodAndPlanView } from './components/FoodAndPlanView';
 import { ShoppingView } from './components/ShoppingView';
@@ -29,10 +29,16 @@ interface PersistedState {
   donerDaysLeft: number;
   calendarEntries: Record<string, CalendarDayEntry>;
   runHistory: RunRecord[];
+  shoes: RunningShoe[];
+  activeShoeId: string;
   shopItems: Record<StoreId, ShopItem[]>;
 }
 
-const STORAGE_KEY = 'field01_state_v3';
+const STORAGE_KEY = 'field01_state_v4';
+
+const DEFAULT_SHOES: RunningShoe[] = [
+  { id: 'shoe_vomero', brand: 'Nike', model: 'Vomero', kmLogged: 48.5, maxKm: 600 }
+];
 
 const INITIAL_STATE: PersistedState = {
   kcal: 1420,
@@ -46,6 +52,8 @@ const INITIAL_STATE: PersistedState = {
   donerDaysLeft: 6,
   calendarEntries: {},
   runHistory: DEFAULT_RUN_HISTORY,
+  shoes: DEFAULT_SHOES,
+  activeShoeId: 'shoe_vomero',
   shopItems: DEFAULT_SHOP_ITEMS
 };
 
@@ -100,11 +108,23 @@ export default function App() {
     }
   };
 
-  const handleSaveRun = (run: RunRecord, addedSteps: number) => {
+  const handleSaveRun = (run: RunRecord, addedSteps: number, shoeId: string) => {
     setData((prev) => ({
       ...prev,
       runHistory: [run, ...prev.runHistory],
-      steps: prev.steps + addedSteps
+      steps: prev.steps + addedSteps,
+      shoes: prev.shoes.map((s) =>
+        s.id === shoeId ? { ...s, kmLogged: Number((s.kmLogged + run.distKm).toFixed(2)) } : s
+      )
+    }));
+  };
+
+  const handleAddShoe = (brand: string, model: string, maxKm: number, startKm: number) => {
+    const newId = 'shoe_' + Date.now();
+    setData((prev) => ({
+      ...prev,
+      shoes: [...prev.shoes, { id: newId, brand, model, kmLogged: startKm, maxKm }],
+      activeShoeId: newId
     }));
   };
 
@@ -323,7 +343,14 @@ export default function App() {
                 </button>
               </div>
               {aktivSub === 'run' ? (
-                <RunTracker history={data.runHistory} onSaveRun={handleSaveRun} />
+                <RunTracker
+                  history={data.runHistory}
+                  shoes={data.shoes}
+                  activeShoeId={data.activeShoeId}
+                  onSelectShoe={(id) => setData((p) => ({ ...p, activeShoeId: id }))}
+                  onAddShoe={handleAddShoe}
+                  onSaveRun={handleSaveRun}
+                />
               ) : (
                 <BodyWorkoutView />
               )}
